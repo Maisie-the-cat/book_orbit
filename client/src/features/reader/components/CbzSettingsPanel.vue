@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { X } from 'lucide-vue-next'
+import { ref } from 'vue'
+import { AlignJustify, Image, Palette, X } from 'lucide-vue-next'
 import type { BgColor, Direction, FitMode, ScrollMode, ViewMode } from '../composables/useCbzSettings'
 
 defineProps<{
@@ -19,6 +20,9 @@ const emit = defineEmits<{
   'update:bgColor': [v: BgColor]
 }>()
 
+type Tab = 'view' | 'scroll' | 'display'
+const activeTab = ref<Tab>('view')
+
 const FIT_OPTIONS: { value: FitMode; label: string }[] = [
   { value: 'fit-page', label: 'Page' },
   { value: 'fit-width', label: 'Width' },
@@ -34,89 +38,158 @@ const SCROLL_OPTIONS: { value: ScrollMode; label: string }[] = [
 </script>
 
 <template>
-  <div
-    class="absolute inset-y-0 right-0 z-50 w-64 overflow-y-auto"
-    style="background: rgba(18, 18, 18, 0.97); border-left: 1px solid rgba(255, 255, 255, 0.08)"
-    @click.stop
-  >
-    <div class="flex items-center justify-between p-4 border-b border-white/10">
-      <span class="text-sm font-medium text-white">Settings</span>
-      <button class="cbz-btn w-7 h-7" @click="emit('close')"><X :size="14" /></button>
-    </div>
-
-    <div class="p-4 flex flex-col gap-5">
-      <!-- Fit Mode -->
-      <div>
-        <p class="text-xs text-white/40 mb-2 uppercase tracking-wide">Fit</p>
-        <div class="grid grid-cols-2 gap-1">
+  <div class="fixed inset-0 z-50 flex flex-col justify-end" @click.self="emit('close')">
+    <div
+      class="bg-card text-card-foreground rounded-t-xl max-h-[85vh] overflow-y-auto shadow-2xl border-t border-border w-full max-w-2xl mx-auto"
+      @click.stop
+    >
+      <div class="sticky top-0 bg-card z-10 flex items-center justify-between px-5 py-4 border-b border-border">
+        <div class="flex gap-1">
           <button
-            v-for="opt in FIT_OPTIONS"
-            :key="opt.value"
-            class="setting-btn"
-            :class="fitMode === opt.value ? 'active' : ''"
-            @click="emit('update:fitMode', opt.value)"
+            v-for="tab in [
+              { id: 'view', icon: Image, label: 'View' },
+              { id: 'scroll', icon: AlignJustify, label: 'Scroll' },
+              { id: 'display', icon: Palette, label: 'Display' },
+            ] as const"
+            :key="tab.id"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            :class="activeTab === tab.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'"
+            @click="activeTab = tab.id"
           >
-            {{ opt.label }}
+            <component :is="tab.icon" :size="14" />
+            {{ tab.label }}
           </button>
         </div>
+        <button
+          class="flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          @click="emit('close')"
+        >
+          <X :size="16" />
+        </button>
       </div>
 
-      <!-- View Mode -->
-      <div>
-        <p class="text-xs text-white/40 mb-2 uppercase tracking-wide">View</p>
-        <div class="grid grid-cols-2 gap-1">
-          <button class="setting-btn" :class="viewMode === 'single' ? 'active' : ''" @click="emit('update:viewMode', 'single')">Single</button>
-          <button class="setting-btn" :class="viewMode === 'two-page' ? 'active' : ''" @click="emit('update:viewMode', 'two-page')">Two-Page</button>
-        </div>
-      </div>
+      <div class="px-5 py-5 space-y-6">
+        <template v-if="activeTab === 'view'">
+          <div>
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Fit Mode</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                v-for="opt in FIT_OPTIONS"
+                :key="opt.value"
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  fitMode === opt.value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:fitMode', opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Pages</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  viewMode === 'single'
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:viewMode', 'single')"
+              >
+                Single
+              </button>
+              <button
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  viewMode === 'two-page'
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:viewMode', 'two-page')"
+              >
+                Two Page
+              </button>
+            </div>
+          </div>
+        </template>
 
-      <!-- Scroll Mode -->
-      <div>
-        <p class="text-xs text-white/40 mb-2 uppercase tracking-wide">Scroll</p>
-        <div class="flex flex-col gap-1">
-          <button
-            v-for="opt in SCROLL_OPTIONS"
-            :key="opt.value"
-            class="setting-btn"
-            :class="scrollMode === opt.value ? 'active' : ''"
-            @click="emit('update:scrollMode', opt.value)"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
-      </div>
+        <template v-if="activeTab === 'scroll'">
+          <div>
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Scroll Mode</p>
+            <div class="flex flex-col gap-2">
+              <button
+                v-for="opt in SCROLL_OPTIONS"
+                :key="opt.value"
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  scrollMode === opt.value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:scrollMode', opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Reading Direction</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  direction === 'ltr'
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:direction', 'ltr')"
+              >
+                LTR →
+              </button>
+              <button
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  direction === 'rtl'
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:direction', 'rtl')"
+              >
+                ← RTL
+              </button>
+            </div>
+          </div>
+        </template>
 
-      <!-- Direction -->
-      <div>
-        <p class="text-xs text-white/40 mb-2 uppercase tracking-wide">Direction</p>
-        <div class="grid grid-cols-2 gap-1">
-          <button class="setting-btn" :class="direction === 'ltr' ? 'active' : ''" @click="emit('update:direction', 'ltr')">LTR →</button>
-          <button class="setting-btn" :class="direction === 'rtl' ? 'active' : ''" @click="emit('update:direction', 'rtl')">← RTL</button>
-        </div>
-      </div>
-
-      <!-- Background -->
-      <div>
-        <p class="text-xs text-white/40 mb-2 uppercase tracking-wide">Background</p>
-        <div class="grid grid-cols-3 gap-1">
-          <button class="setting-btn" :class="bgColor === 'black' ? 'active' : ''" @click="emit('update:bgColor', 'black')">Black</button>
-          <button class="setting-btn" :class="bgColor === 'gray' ? 'active' : ''" @click="emit('update:bgColor', 'gray')">Gray</button>
-          <button class="setting-btn" :class="bgColor === 'white' ? 'active' : ''" @click="emit('update:bgColor', 'white')">White</button>
-        </div>
+        <template v-if="activeTab === 'display'">
+          <div>
+            <p class="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Background</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="opt in [
+                  { value: 'black', label: 'Black' },
+                  { value: 'gray', label: 'Gray' },
+                  { value: 'white', label: 'White' },
+                ] as const"
+                :key="opt.value"
+                class="py-2.5 rounded-xl text-sm font-medium border-2 transition-colors"
+                :class="
+                  bgColor === opt.value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'border-border hover:border-muted-foreground/40 hover:bg-muted text-foreground'
+                "
+                @click="emit('update:bgColor', opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-@reference "tailwindcss";
-.cbz-btn {
-  @apply flex items-center justify-center w-8 h-8 rounded text-white/60 hover:text-white hover:bg-white/10 transition-colors shrink-0;
-}
-.setting-btn {
-  @apply px-2 py-1.5 rounded text-xs text-white/60 hover:text-white hover:bg-white/10 transition-colors text-center;
-}
-.setting-btn.active {
-  @apply bg-blue-500/20 text-blue-400 hover:bg-blue-500/30;
-}
-</style>
