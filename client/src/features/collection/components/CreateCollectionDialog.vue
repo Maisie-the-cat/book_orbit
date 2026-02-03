@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import { useCollections } from '../composables/useCollections'
+import IconPicker from '@/components/IconPicker.vue'
 
 defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -11,6 +12,7 @@ const router = useRouter()
 const { createCollection } = useCollections()
 
 const name = ref('')
+const icon = ref('')
 const saving = ref(false)
 const error = ref<string | null>(null)
 
@@ -19,8 +21,9 @@ async function submit() {
   saving.value = true
   error.value = null
   try {
-    const collection = await createCollection(name.value.trim())
+    const collection = await createCollection(name.value.trim(), icon.value.trim() || undefined)
     name.value = ''
+    icon.value = ''
     emit('close')
     router.push({ name: 'collection', params: { id: collection.id } })
   } catch {
@@ -53,6 +56,11 @@ async function submit() {
               autofocus
               class="h-9 rounded-md border border-input bg-background text-foreground text-sm px-3 focus:outline-none focus:ring-2 focus:ring-primary placeholder:text-muted-foreground"
             />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-foreground"> Icon <span class="text-muted-foreground font-normal">(optional)</span> </label>
+            <IconPicker v-model="icon" placeholder="Choose an icon..." />
           </div>
 
           <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
