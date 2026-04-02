@@ -1,5 +1,5 @@
-name: Users Admin Lifecycle E2E
-run-name: ${{ format('Users Admin Lifecycle E2E - {0}', github.ref_name) }}
+name: E2E - Users Admin Lifecycle
+run-name: ${{ format('E2E - Users Admin Lifecycle - {0}', github.ref_name) }}
 
 on:
   workflow_dispatch:
@@ -43,10 +43,10 @@ permissions:
   checks: write
 
 jobs:
-  users-admin-lifecycle-e2e:
+  users-admin-lifecycle:
     uses: ./.github/workflows/e2e-runner.yml
     with:
       suite-id: users-admin-lifecycle
-      check-name: Server Users Admin Lifecycle E2E
-      artifact-name: users-admin-lifecycle-e2e-report
+      check-name: E2E - Users Admin Lifecycle
+      artifact-name: e2e-users-admin-lifecycle-report
       job-timeout-minutes: 50
