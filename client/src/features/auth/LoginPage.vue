@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { LoginErrorCode, type OidcProviderPublic } from '@bookorbit/types'
 import { Moon, Sun, Wallpaper } from '@lucide/vue'
 import { ACCENT_OPTIONS, ACCENT_ROWS, RADIUS_OPTIONS, BACKGROUND_OPTIONS, useThemeStore } from '@/stores/theme'
@@ -52,7 +53,10 @@ function closeAll() {
 
 const { login } = useAuth()
 const { getPublicProviders, initiateLogin } = useOidc()
-const { setupStatusError } = useSetupStatus()
+const { allowRegistration, setupStatusError } = useSetupStatus()
+
+const route = useRoute()
+const justRegistered = computed(() => route.query.registered === '1')
 
 const username = ref('')
 const password = ref('')
@@ -243,6 +247,10 @@ async function handleOidcLogin(provider: OidcProviderPublic) {
         <p class="text-sm text-muted-foreground mt-1">{{ t('auth.login.subtitle') }}</p>
       </div>
 
+      <div v-if="justRegistered" role="status" class="mb-4 rounded-md border border-primary/30 bg-primary/10 px-3 py-2.5 text-sm text-foreground">
+        {{ t('auth.login.registeredNotice') }}
+      </div>
+
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div class="space-y-1.5 animate-fade-up" style="animation-delay: 80ms">
           <label for="username" class="text-sm font-medium text-foreground">{{ t('auth.fields.username') }}</label>
@@ -305,6 +313,11 @@ async function handleOidcLogin(provider: OidcProviderPublic) {
 
       <p class="mt-6 text-center text-sm text-muted-foreground">
         <RouterLink to="/forgot-password" class="text-primary hover:underline">{{ t('auth.login.forgotPassword') }}</RouterLink>
+      </p>
+
+      <p v-if="allowRegistration" class="mt-2 text-center text-sm text-muted-foreground">
+        {{ t('auth.login.noAccount') }}
+        <RouterLink to="/register" class="text-primary hover:underline">{{ t('auth.login.signUp') }}</RouterLink>
       </p>
     </div>
   </div>
